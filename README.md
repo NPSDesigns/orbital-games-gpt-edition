@@ -8,7 +8,7 @@ A three-planet arcade campaign. The original [Finger Flick Orbital Slingshot](ht
 
 1. **Slingshot:** Pull back and release. Cyan dots indicate an orbit-capture path; gold dots indicate a miss or collision. Graze a gravity well without hitting it for an assist bonus. Touch the destination's orbit ring to engage automatic capture. Fewer attempts and more grazes earn a better slingshot score.
 2. **Atmospheric insertion:** Bank into the teal corridor and avoid the debris. Brake reduces velocity and entry angle; dive raises both. Too shallow skips out, while too steep or too hot burns up. You go to the next planet if you miss entry. Better alignment, heat, and hull scores improve your final-stage supplies or accuracy.
-3. **Hive run:** Tap a cluster, or drag to inspect the curved preview and release. The globe keeps turning. You get four passes to hit procedurally placed insectoid hives, robot cities, or crystal clusters, depending on the planet. Charges refresh each pass. Your first shot on the final pass is the Corebreaker. A run reaching 88% destruction with the Corebreaker fired fractures the planet. Damage persists across all passes.
+3. **Hive run:** Tap a cluster, or drag to inspect the curved preview and release. The globe keeps turning. You get four passes to hit procedurally placed insectoid hives, robot cities, or crystal clusters, depending on the planet. Shots are unlimited: fire as fast as you can aim while the timer runs. Shots already in flight still count when time expires. Your first shot on the final pass is the Corebreaker. A run reaching 88% destruction with the Corebreaker fired fractures the planet. Damage persists across all passes.
 
 ### Controls
 
