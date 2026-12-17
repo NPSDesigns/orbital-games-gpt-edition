@@ -42,15 +42,16 @@ with sync_playwright() as pw:
     page.clock.run_for(250)
     # Pick live, visible clusters for real touch events; read only, no game-state writes.
     for i in range(4):
-        for j in range(3):
+        for j in range(7):
             xy=page.evaluate("""() => {const v=attack.cities.filter(c=>c.alive).map(c=>C.project(c.lon,c.lat,attack.t*w.spin+w.spin*(attack.pass===4&&!attack.core?.60:.46))).filter(c=>c.z>.45).sort((a,b)=>b.z-a.z)[0];return v?[v.x,v.y]:[200,305]}""")
-            tap(*xy);page.clock.run_for(700)
-        if i<3: page.clock.run_for(6900)
+            tap(*xy);page.clock.run_for(350)
+        if i==0: assert page.evaluate('() => attack.shots >= 7 && attack.pass === 1')
+        if i<3: page.clock.run_for(6550)
     page.clock.run_for(8300)
     rows=page.locator("#results").inner_text()
     assert "Mission total" in rows and "Hit rate" in rows,rows
     stats=page.evaluate("() => ({shots:attack.shots,kills:attack.kills,core:attack.core,score:save.best,index:save.index})")
-    assert stats["core"] and stats["shots"]>=10 and stats["kills"]>0 and stats["score"]>0 and stats["index"]==1,stats
+    assert stats["core"] and stats["shots"]>=22 and stats["kills"]>0 and stats["score"]>0 and stats["index"]==1,stats
     page.locator("#action").click()
     assert "02 / 03" in page.locator("#mission").inner_text()
     flick(-1.15,121);page.clock.run_for(1800);check_title("Into the atmosphere")
