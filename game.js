@@ -26,13 +26,13 @@ function start(n){idx=n;w=worlds[n];save.index=n;persist();phase='launch';ang=-M
 function finishOrbit(){const graze=shot.grazed.toString(2).replaceAll('0','').length;orbit=Math.max(150,1000-(shots-1)*135)+graze*320;pts+=orbit;phase='entry';entry=C.entry(w);tone(280,860,.38);buzz(24);
  show('brief','ORBIT CAPTURED', 'Into the atmosphere','Bank into the marked corridor. Brake to cool down; dive if your angle gets too shallow. The dots preview your path.','Begin descent',()=>{close();fx=[];fade=.4;hint('Hold ◀ or ▶ to bank. Keep speed, angle, and heat in check.');},[['Slingshot score',fmt(orbit)],['Gravity assists',graze]]);}
 function endEntry(result){hull=Math.max(0,Math.round(entry.hull));entryPts=Math.round(entry.quality*70+hull*4+Math.max(0,45-entry.heat)*4);if(result!=='entry'){entryPts=Math.floor(entryPts/4);pts+=entryPts;return report(result);}
- pts+=entryPts;phase='attack';attack={t:0,cities:C.galaxy(w),ammo:3+(orbit>=950?1:0)+(entryPts>=900?1:0),shots:0,hit:0,kills:0,chain:0,pass:1,core:false,shotsNow:0,pending:[],rings:[],nextShot:0,radius:entryPts>=900?.28:.23};aim={x:225,y:306};tone(160,700,.5);buzz(20);
- show('brief','ENTRY COMPLETE','The hive is in range','Fire at glowing clusters. The curved line marks where your shot will land after the globe turns. Save the Corebreaker for pass four.','Start first pass',()=>{close();fx=[];fade=.42;hint('Tap a glowing cluster, or drag to line up your shot.');},[['Hull',hull+'%'],['Charges per pass',attack.ammo]]);}
+ pts+=entryPts;phase='attack';attack={t:0,cities:C.galaxy(w),shots:0,hit:0,kills:0,chain:0,pass:1,core:false,clearedAt:null,pending:[],rings:[],nextShot:0,radius:entryPts>=900?.28:.23,snap:orbit>=950?28:24};aim={x:225,y:306};tone(160,700,.5);buzz(20);
+ show('brief','ENTRY COMPLETE','The hive is in range','Fire as fast as you can aim. You have unlimited shots until the four passes are up. Your first shot on pass four is the Corebreaker.','Start first pass',()=>{close();fx=[];fade=.42;hint('Tap a glowing cluster, or drag to line up your shot.');},[['Hull',hull+'%'],['Ammo','UNLIMITED']]);}
 function report(reason){phase='report';clearInput();const a=attack,percent=a?Math.round(a.kills/a.cities.length*100):0,accuracy=a?.shots?Math.round(a.hit/a.shots*100):0;
  const broken=percent>=88&&a.core;const record=pts>save.best;save.best=Math.max(save.best,pts);save.index=(idx+1)%worlds.length;persist();scoreAnim={t:0,end:pts};
  if(broken){const p={x:200,y:305};boom(p.x,p.y,'#fff49a',true);tone(170,38,.9,'sawtooth',.18);}
  show('report',record?'NEW PERSONAL BEST':w.name,reason?reason:broken?'Planet fractured':percent>=60?'Hive network shattered':'Mission complete',reason?'The planet survived. Your next mission is ready.':broken?'The Corebreaker split the crust. That one goes in the flight log.':'The dust is settling on '+w.name+'.',idx<2?'Next planet':'Play campaign again',()=>start(save.index),
- [['Slingshot',fmt(orbit)],['Atmospheric entry',fmt(entryPts)],['Hull remaining',hull+'%'],['Hit rate',accuracy+'%'],['Clusters destroyed',a?a.kills+' / '+a.cities.length:'0'],['Chain bonuses',a?a.chain:'0'],['Planet damage',percent+'%'],['Mission total','0']]);
+ [['Slingshot',fmt(orbit)],['Atmospheric entry',fmt(entryPts)],['Hull remaining',hull+'%'],['Shots fired',a?a.shots:'0'],['Hit rate',accuracy+'%'],['Clusters destroyed',a?a.kills+' / '+a.cities.length:'0'],['Chain bonuses',a?a.chain:'0'],['Planet damage',percent+'%'],['Mission total','0']]);
  hint('Personal best: '+fmt(save.best)+' points');}
 function boom(x,y,color,big=false){shake=save.motion?0:big?15:7;const n=save.motion?7:big?48:20;
  for(let i=0;i<n;i++){const angle=Math.random()*TAU,s=30+Math.random()*(big?250:130);fx.push({x,y,vx:Math.cos(angle)*s,vy:Math.sin(angle)*s,t:.45+Math.random()*.55,color,size:1+Math.random()*(big?4:2)});}if(fx.length>260)fx.splice(0,fx.length-260);}
@@ -42,12 +42,12 @@ function target(p){if(!attack||!p)return null;const delay=attack.pass===4&&!atta
  const loc=C.landing(x,y,rot(),w.spin,delay);
  if(!loc)return null;
  // Assist lightly snaps near a bright cluster on its predicted arrival position.
- if(save.assist){let best=24;for(const c of attack.cities){if(!c.alive)continue;const v=C.project(c.lon,c.lat,rot()+w.spin*delay);const d=Math.hypot(x-v.x,y-v.y);if(v.z>.1&&d<best){best=d;loc.lon=c.lon;loc.lat=c.lat;}}}
+ if(save.assist){let best=attack.snap;for(const c of attack.cities){if(!c.alive)continue;const v=C.project(c.lon,c.lat,rot()+w.spin*delay);const d=Math.hypot(x-v.x,y-v.y);if(v.z>.1&&d<best){best=d;loc.lon=c.lon;loc.lat=c.lat;}}}
  return {...loc,delay};}
 function orbitShip(){const theta=attack.t/w.pass*TAU+.3;return {x:200+171*Math.cos(theta),y:305+189*Math.sin(theta)}}
-function fire(p){if(panel||phase!=='attack'||attack.t<attack.nextShot||attack.shotsNow>=attack.ammo||attack.t>=4*w.pass-.65)return;
+function fire(p){if(panel||phase!=='attack'||attack.t<attack.nextShot||attack.t>=4*w.pass||attack.clearedAt!==null)return;
  const hit=target(p);if(!hit)return;const origin=orbitShip(),big=attack.pass===4&&!attack.core;
- if(big)attack.core=true;attack.pending.push({...hit,origin,age:0,big});attack.shots++;attack.shotsNow++;attack.nextShot=attack.t+(big?.55:.24);
+ if(big)attack.core=true;attack.pending.push({...hit,origin,age:0,big});attack.shots++;attack.nextShot=attack.t+.10;
  buzz(big?[22,20,40]:14);tone(big?105:360,big?650:120,big?.5:.18,'triangle');}
 function update(){if(paused||panel&&panel!=='report')return;time+=DT;fade=Math.max(0,fade-DT);shake*=.94;
  for(const p of fx){p.x+=p.vx*DT;p.y+=p.vy*DT;p.t-=DT;}fx=fx.filter(p=>p.t>0);
@@ -56,13 +56,15 @@ function update(){if(paused||panel&&panel!=='report')return;time+=DT;fade=Math.m
  if(r==='orbit')finishOrbit();else if(r){boom(shot.x,shot.y,'#ffb771');buzz(22);tone(130,42,.25,'sawtooth',.07);shot=null;flight=[];hint(r==='impact'?'Too close! Pull again and aim around the gravity well.':'Missed orbit. Pull again and line up the ring.');}}
  if(phase==='entry'){const before=entry.hull, r=C.descend(entry,w,keys,save.assist);if(entry.hull<before-8){boom(entry.x,350,'#ffac6b');buzz(18);tone(135,68,.18);}
  if(r)endEntry(r);}
- if(phase==='attack'){const a=attack;a.t+=DT;const pass=Math.min(4,1+Math.floor(a.t/w.pass));if(pass!==a.pass){a.pass=pass;a.shotsNow=0;tone(340,620,.20);hint(pass===4?'FINAL PASS · Your first shot is the Corebreaker.':'New pass! Your charges have reloaded.');}
+ if(phase==='attack'){const a=attack;a.t+=DT;const pass=Math.min(4,1+Math.floor(a.t/w.pass));if(pass!==a.pass){a.pass=pass;tone(340,620,.20);hint(pass===4?'FINAL PASS · Your first shot is the Corebreaker.':'New pass · Keep firing while the world turns.');}
  for(const s of a.pending){s.age+=DT;if(s.age<s.delay)continue;
  const h=C.blast(a.cities,s,s.big?.73:a.radius);a.kills+=h.count;a.chain+=h.chain;a.hit+=h.count>0?1:0;pts+=h.count*180+h.chain*150;
  a.rings.push({lon:s.lon,lat:s.lat,big:s.big,t:0});const p=C.project(s.lon,s.lat,rot());if(p.z>0)boom(p.x,p.y,s.big?'#fff285':w.light,s.big);buzz(s.big?[45,20,40]:h.count?20:9);tone(s.big?170:117,s.big?36:55,s.big?.65:.22,'sawtooth',s.big?.17:.075);}
  a.pending=a.pending.filter(s=>s.age<s.delay);
  for(const rr of a.rings)rr.t+=DT;a.rings=a.rings.filter(rr=>rr.t<(rr.big?2.4:1.15));
- if(a.t>=4*w.pass)report();
+ if(a.kills===a.cities.length&&!a.pending.length&&a.pass<4){a.t=3*w.pass;}
+ if(a.kills===a.cities.length&&a.core&&a.clearedAt===null&&!a.pending.length){a.clearedAt=a.t;hint('All clusters cleared!');}
+ if((a.t>=4*w.pass&&!a.pending.length)||(a.clearedAt!==null&&a.t-a.clearedAt>.9))report();
  }
 }
 function circle(x,y,r,fill,stroke,width=1){ctx.beginPath();ctx.arc(x,y,Math.max(0,r),0,TAU);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
@@ -108,10 +110,10 @@ function plotAttack(){const a=attack,r=rot(), p=orbitShip();
  if(panel==='report')return;
  ctx.beginPath();ctx.ellipse(200,305,171,189,0,0,TAU);ctx.strokeStyle='#8effeb4a';ctx.setLineDash([3,7]);ctx.stroke();ctx.setLineDash([]);
  jet(p.x,p.y,Math.atan2((p.x-200)*1.12,-(p.y-305)));
- const b=target(aim);if(b&&a.shotsNow<a.ammo){const dest=C.project(b.lon,b.lat,r+w.spin*b.delay);const big=a.pass===4&&!a.core;ctx.strokeStyle=big?'#ffe16d':'#a6ffe8';ctx.lineWidth=1.5;ctx.setLineDash([4,5]);curve(p,dest,0,big,true);ctx.setLineDash([]);circle(dest.x,dest.y,big?37:17,null,ctx.strokeStyle,1.4);circle(dest.x,dest.y,3,ctx.strokeStyle);}
+ const b=target(aim);if(b&&a.t<4*w.pass&&a.clearedAt===null){const dest=C.project(b.lon,b.lat,r+w.spin*b.delay);const big=a.pass===4&&!a.core;ctx.strokeStyle=big?'#ffe16d':'#a6ffe8';ctx.lineWidth=1.5;ctx.setLineDash([4,5]);curve(p,dest,0,big,true);ctx.setLineDash([]);circle(dest.x,dest.y,big?37:17,null,ctx.strokeStyle,1.4);circle(dest.x,dest.y,3,ctx.strokeStyle);}
  for(const s of a.pending){const dest=C.project(s.lon,s.lat,r+w.spin*Math.max(0,s.delay-s.age)),pt=curve(s.origin,dest,clamp(s.age/s.delay,0,1),s.big);glow(pt.x,pt.y,s.big?31:13,s.big?'#ffdf69':'#81fff3');circle(pt.x,pt.y,s.big?8:3,'#fff9d1');}
- text('PASS '+a.pass+' / 4',20,46,16,'#b5fff0','left');text((a.ammo-a.shotsNow)+' CHARGES',380,46,14,'#eff6ff','right');
- ctx.fillStyle='#283d63';ctx.fillRect(20,61,360,5);ctx.fillStyle=a.pass===4?'#ffdc74':'#84ffed';ctx.fillRect(20,61,360*(1-a.t/w.pass%1),5);
+ text('PASS '+a.pass+' / 4',20,46,16,'#b5fff0','left');text(a.shots+' FIRED · ∞ AMMO',380,46,13,'#eff6ff','right');
+ ctx.fillStyle='#283d63';ctx.fillRect(20,61,360,5);ctx.fillStyle=a.pass===4?'#ffdc74':'#84ffed';ctx.fillRect(20,61,360*clamp(a.pass-a.t/w.pass,0,1),5);
  text(a.pass===4&&!a.core?'COREBREAKER READY':a.kills+' / '+a.cities.length+' CLUSTERS DOWN',200,562,14,a.pass===4?'#ffe290':'#a6ffe8');
 }
 function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#080b1d';ctx.fillRect(0,0,cw,ch);ctx.setTransform(scale,0,0,scale,ox,oy);ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
