@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b1d"><meta name="description" content="A three-stage orbital arcade adventure."><title>Orbital Games · GPT Edition</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<main>
+<header><div class="brand"><span>◉</span> ORBITAL GAMES <small>GPT EDITION</small></div><button id="pause" aria-label="Pause game">Ⅱ</button><button id="sound" aria-pressed="false">Sound off</button></header>
+<div class="hud"><span id="mission">01 / 03</span><span id="stage">01 — SLINGSHOT</span><span id="score">0 PTS</span></div>
+<div class="viewport"><canvas tabindex="0" id="play" aria-label="Orbital Games playfield"></canvas>
+<section id="overlay" class="overlay" aria-labelledby="headline"><div class="card"><div id="kicker"></div><h1 id="headline">Orbital Games</h1><p id="copy"></p><dl id="results"></dl><button id="action" class="primary">Launch campaign</button><div class="panel-actions"><button id="restart" hidden>Restart mission</button><button id="motion" aria-pressed="false">Reduce motion</button><button id="assist" aria-pressed="true">Assist on</button><button id="reset" hidden>Reset progress</button></div></div></section></div>
+<div class="hint" id="hint" aria-live="polite"></div>
+<div class="controls" id="controls" hidden>
+<button id="left" aria-label="Bank left">◀</button><button id="brake">Brake</button><button id="dive">Dive</button><button id="right" aria-label="Bank right">▶</button>
+</div>
+<footer><span>LOCAL SAVE · NO TRACKING</span><span id="best">BEST 0</span></footer>
+</main><script src="core.js"></script><script src="game.js"></script></body></html>
